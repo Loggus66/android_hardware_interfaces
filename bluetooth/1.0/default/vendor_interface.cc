@@ -206,13 +206,15 @@ bool VendorInterface::Open(InitializeCompleteCallback initialize_complete_cb,
     return false;
   }
 
-  // Get the local BD address
-
+  // Get the local BD address when the platform supplies one. The CAF vendor
+  // library handles factory-address selection for the active transport otherwise.
   uint8_t local_bda[BluetoothAddress::kBytes];
-  if (!BluetoothAddress::get_local_address(local_bda)) {
-    LOG_ALWAYS_FATAL("%s: No Bluetooth Address!", __func__);
+  const bool has_local_bda = BluetoothAddress::get_local_address(local_bda);
+  if (!has_local_bda) {
+    ALOGI("%s: No supplied Bluetooth Address; using the vendor library", __func__);
   }
-  int status = lib_interface_->init(&lib_callbacks, (unsigned char*)local_bda);
+  int status = lib_interface_->init(
+      &lib_callbacks, has_local_bda ? local_bda : nullptr);
   if (status) {
     ALOGE("%s unable to initialize vendor library: %d", __func__, status);
     return false;
